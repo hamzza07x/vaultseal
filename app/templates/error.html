@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="panel narrow center">
+  <p class="status-code">{{ status }}</p>
+  <h1>{{ title }}</h1>
+  <p class="muted">{{ message }}</p>
+  <div class="row center-row">
+    <a class="btn primary" href="{{ url_for('docs.home') }}">{{ icon('folder') }}Go to my files</a>
+    <a class="btn" href="{{ url_for('docs.help_page') }}">{{ icon('help') }}How it works</a>
+  </div>
+</section>
+{% endblock %}

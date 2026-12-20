@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, password_field %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="auth">
+  <section class="auth-intro">
+    <h1>Keep important files private and share them on your terms.</h1>
+    <p class="lead">Upload a file and choose exactly who can open it. Everything is locked before it is saved, so even the people who run this server cannot read it.</p>
+    <ul class="points">
+      <li>{{ icon('lock') }}<div><strong>Locked automatically</strong><span>Every file gets its own secret key. You do nothing.</span></div></li>
+      <li>{{ icon('users') }}<div><strong>You decide who sees it</strong><span>Share with a username for as long as you like, and take access back at any time.</span></div></li>
+      <li>{{ icon('shield-ok') }}<div><strong>A tamper alarm</strong><span>If anyone alters a stored file, you are warned instead of being handed a bad copy.</span></div></li>
+    </ul>
+    <a class="link-arrow" href="{{ url_for('docs.help_page') }}">See how it works {{ icon('arrow-right') }}</a>
+  </section>
+
+  <section class="panel auth-card">
+    <h2>Sign in</h2>
+    <p class="muted">Welcome back. Enter your username and password.</p>
+    {% if error %}<p class="flash error" role="alert">{{ icon('alert') }}<span>{{ error }}</span></p>{% endif %}
+    <form method="post" class="stack" data-busy="Signing you in..." data-busy-sub="Unlocking your keys is deliberately a little slow: that is what makes password guessing impractical.">
+      {{ csrf_input() }}
+      <div class="field"><label for="username">Username</label>
+        <input id="username" name="username" value="{{ username }}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus></div>
+      {{ password_field('password', 'Password', 'current-password') }}
+      <button class="btn primary block" type="submit">Sign in</button>
+    </form>
+    <p class="muted small">New here? <a href="{{ url_for('auth.register') }}">Create a free account</a></p>
+    <p class="muted small">Forgot your password? <a href="{{ url_for('auth.recover') }}">Reset it with your recovery key</a></p>
+  </section>
+</div>
+{% endblock %}

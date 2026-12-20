@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, file_icon, role_badge %}
+{% block title %}My files{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>My files</h1><p class="muted">Everything here is locked before it is saved. Only you, and the people you choose, can open it.</p></div>
+</header>
+
+<section class="panel" id="upload">
+  <div class="panel-head"><h2>{{ icon('upload') }}Add a file</h2><span class="muted small">Up to {{ max_mb }} MB</span></div>
+  <form method="post" action="{{ url_for('docs.upload') }}" enctype="multipart/form-data" class="stack" data-busy="Encrypting and saving your file..." data-busy-sub="Larger files take a few seconds. Please keep this page open.">
+    {{ csrf_input() }}
+    <label class="dropzone" data-dropzone>
+      <input class="visually-hidden" type="file" name="file" required accept="{{ accept }}" data-max-bytes="{{ max_bytes }}" data-hash-target="client_sha256" data-hash-label="hash-note">
+      <span class="dz-idle">{{ icon('upload', 'big') }}<strong>Drag a file here</strong><span class="muted">or tap to choose one from your device</span></span>
+      <span class="dz-chosen" hidden>{{ icon('file', 'big') }}<strong class="dz-name"></strong><span class="dz-size muted"></span><span class="dz-change">Choose a different file</span></span>
+    </label>
+    <p class="inline-error" role="alert" data-dz-error hidden></p>
+    <div class="field"><label for="title">Name <span class="muted">(optional)</span></label>
+      <input id="title" name="title" maxlength="120" placeholder="Leave empty to use the file name"></div>
+    <input type="hidden" name="client_sha256" id="client_sha256" value="">
+    <p class="hint hash-note" id="hash-note" hidden></p>
+    <button class="btn primary block" type="submit">{{ icon('lock') }}Encrypt and save</button>
+    <p class="hint">Accepted: PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), text, Markdown, CSV, PNG, JPG, GIF and ZIP.</p>
+  </form>
+</section>
+
+{% if not mine and not shared %}
+<section class="panel">
+  <h2>Getting started</h2>
+  <ol class="steps">
+    <li><span class="n">1</span><div><strong>Add your first file</strong><p>Use the box above. It is encrypted the moment it reaches the server.</p></div></li>
+    <li><span class="n">2</span><div><strong>Share it, if you want to</strong><p>Open the file, choose <em>Share this file</em>, pick what the other person may do and for how long.</p></div></li>
+    <li><span class="n">3</span><div><strong>Keep your recovery key safe</strong><p>It is the only way back in if you forget your password.</p></div></li>
+  </ol>
+  <a class="link-arrow" href="{{ url_for('docs.help_page') }}">Read the two-minute guide {{ icon('arrow-right') }}</a>
+</section>
+{% else %}
+{% if (mine|length) + (shared|length) > 4 %}
+<div class="search">{{ icon('search') }}<input type="search" placeholder="Search your files" aria-label="Search your files" data-filter="#all-files" autocomplete="off"></div>
+{% endif %}
+<div id="all-files" class="panels">
+  <section class="panel">
+    <div class="panel-head"><h2>{{ icon('folder') }}Files I own <span class="count">{{ mine|length }}</span></h2></div>
+    {% if mine %}
+    <ul class="files">
+      {% for d in mine %}
+      <li class="file-item" data-search="{{ d.title|lower }}">
+        <a class="file-link" href="{{ url_for('docs.detail', doc_id=d.id) }}">
+          {{ file_icon(d.kind) }}
+          <span class="file-main"><strong class="file-title">{{ d.title }}</strong>
+            <span class="file-meta">{{ d.size|size }} &middot; version {{ d.version }} &middot; updated {{ d.updated_at|ago }}</span></span>
+        </a>
+        <span class="file-side">
+          {% if d.problem %}<span class="badge bad">{{ icon('shield-alert') }}Needs attention</span>{% endif %}
+          {% if d.shares %}<span class="badge info">{{ icon('users') }}Shared with {{ d.shares }}</span>{% else %}<span class="badge">Private</span>{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">You have not added any files yet. Use the box above to add one.</p>{% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>{{ icon('users') }}Shared with me <span class="count">{{ shared|length }}</span></h2></div>
+    {% if shared %}
+    <ul class="files">
+      {% for d in shared %}
+      <li class="file-item" data-search="{{ d.title|lower }} {{ d.owner|lower }}">
+        <a class="file-link" href="{{ url_for('docs.detail', doc_id=d.id) }}">
+          {{ file_icon(d.kind) }}
+          <span class="file-main"><strong class="file-title">{{ d.title }}</strong>
+            <span class="file-meta">from {{ d.owner }} &middot; {{ d.size|size }} &middot; updated {{ d.updated_at|ago }}</span></span>
+        </a>
+        <span class="file-side">
+          {% if d.problem %}<span class="badge bad">{{ icon('shield-alert') }}Needs attention</span>{% endif %}
+          {{ role_badge(d.role) }}
+          {% if d.expires_at %}<span class="badge warn">{{ icon('clock') }}Access {{ d.expires_at|ends_in }}</span>{% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">Nobody has shared a file with you yet. When they do, it will appear here.</p>{% endif %}
+  </section>
+</div>
+<p class="empty no-results" hidden>No files match your search.</p>
+{% endif %}
+{% endblock %}

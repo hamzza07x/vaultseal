@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% from "_macros.html" import icon %}
+{% block title %}Administration{% endblock %}
+{% block content %}
+{{ nav('overview') }}
+<header class="page-head"><div><h1>Administration</h1><p class="muted">Look after accounts and the health of the system. By design, you cannot open anyone's files.</p></div></header>
+
+<div class="stats">
+  <a class="stat" href="{{ url_for('admin.users') }}"><span class="stat-icon">{{ icon('users') }}</span><strong class="stat-num" data-count="{{ o.active_users }}">{{ o.active_users }}</strong><span class="stat-label">Active accounts</span><span class="stat-sub">{{ o.users }} in total, {{ o.admins }} admin{{ '' if o.admins == 1 else 's' }}</span></a>
+  <a class="stat" href="{{ url_for('admin.documents_meta') }}"><span class="stat-icon">{{ icon('database') }}</span><strong class="stat-num" data-count="{{ o.files }}">{{ o.files }}</strong><span class="stat-label">Files stored</span><span class="stat-sub">all encrypted</span></a>
+  <div class="stat"><span class="stat-icon">{{ icon('laptop') }}</span><strong class="stat-num" data-count="{{ o.sessions }}">{{ o.sessions }}</strong><span class="stat-label">Signed in right now</span><span class="stat-sub">open sessions</span></div>
+  <a class="stat {{ 'bad' if o.alerts else 'ok' }}" href="{{ url_for('admin.security') }}"><span class="stat-icon">{{ icon('shield-alert' if o.alerts else 'shield-ok') }}</span><strong class="stat-num" data-count="{{ o.alerts }}">{{ o.alerts }}</strong><span class="stat-label">Security alerts</span><span class="stat-sub">{{ 'need a look' if o.alerts else 'all clear' }}</span></a>
+</div>
+
+<section class="panel">
+  <h2>The last 24 hours</h2>
+  <ul class="metrics">
+    <li><span>Activity events</span><strong>{{ o.events }}</strong></li>
+    <li class="{{ 'warn' if o.failed_logins }}"><span>Failed sign-ins</span><strong>{{ o.failed_logins }}</strong></li>
+    <li class="{{ 'warn' if o.denied }}"><span>Access denied</span><strong>{{ o.denied }}</strong></li>
+    <li class="{{ 'bad' if o.integrity }}"><span>Tampering detected</span><strong>{{ o.integrity }}</strong></li>
+  </ul>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>{{ icon('shield-ok') }}Activity log check</h2>
+    <form class="inline" method="post" action="{{ url_for('admin.audit_verify') }}" data-busy="Checking every log entry..." data-busy-sub="Recomputing the chain that links the entries together.">{{ csrf_input() }}<button class="btn primary small" type="submit">Check now</button></form></div>
+  <p class="muted">Every log entry is chained to the one before it. This check proves nobody edited or deleted entries.</p>
+  <p>Last check:
+    {% if o.last_verify_ts %}{{ o.last_verify_ts|ago }} {% if o.last_verify_ok %}<span class="badge ok">All good</span>{% else %}<span class="badge bad">Problems found</span>{% endif %}
+    {% else %}<span class="badge warn">Never run</span>{% endif %}</p>
+</section>
+
+<div class="grid-2">
+  <section class="panel"><h2>What administrators can do</h2>
+    <ul class="ticks"><li>{{ icon('check') }}Disable, enable and unlock accounts, end sessions, change roles</li><li>{{ icon('check') }}Read the activity log and check it for tampering</li><li>{{ icon('check') }}Scan stored files for damage (without being able to open them)</li><li>{{ icon('check') }}Destroy a file that breaks the rules</li></ul></section>
+  <section class="panel"><h2>What they cannot do</h2>
+    <ul class="crosses"><li>{{ icon('x') }}Open, read or download anyone's file</li><li>{{ icon('x') }}See file names or titles</li><li>{{ icon('x') }}Reset a password and keep the files readable</li><li>{{ icon('x') }}Edit or delete activity log entries</li></ul></section>
+</div>
+{% endblock %}

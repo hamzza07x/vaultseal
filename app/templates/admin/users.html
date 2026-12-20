@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% from "_macros.html" import icon, avatar, role_badge %}
+{% block title %}Users{% endblock %}
+{% block content %}
+{{ nav('users') }}
+<header class="page-head"><div><h1>Users</h1><p class="muted">Manage accounts. Administrators hold no keys and no file permissions, so none of these actions reveal anyone's files.</p></div></header>
+<section class="panel">
+  <div class="table-wrap"><table class="rtable">
+    <thead><tr><th>User</th><th>Role</th><th>Status</th><th class="num">Files</th><th class="num">Sessions</th><th>Last sign-in</th><th>Actions</th></tr></thead>
+    <tbody>{% for u in users %}
+      <tr>
+        <td data-label="User"><span class="who-cell">{{ avatar(u.username) }}<strong>{{ u.username }}</strong>{% if u.id == me.id %}<span class="badge">You</span>{% endif %}</span></td>
+        <td data-label="Role">{{ role_badge(u.role) }}</td>
+        <td data-label="Status"><span class="badge {{ 'ok' if u.status == 'active' else 'bad' }}">{{ u.status|capitalize }}</span>{% if u.locked %} <span class="badge warn">Locked</span>{% endif %}{% if u.failed_logins %} <span class="muted small">{{ u.failed_logins }} failed</span>{% endif %}</td>
+        <td data-label="Files" class="num">{{ u.docs }}</td><td data-label="Sessions" class="num">{{ u.sessions }}</td>
+        <td data-label="Last sign-in">{{ u.last_login|ago }}</td>
+        <td data-label="Actions">{% if u.id != me.id %}
+          <div class="actions">
+            <form method="post" action="{{ url_for('admin.user_status', user_id=u.id) }}" data-confirm-title="{{ 'Disable' if u.status == 'active' else 'Enable' }} {{ u.username }}?" data-confirm="{{ 'They will be signed out everywhere and will not be able to sign in.' if u.status == 'active' else 'They will be able to sign in again.' }}" data-confirm-ok="{{ 'Disable account' if u.status == 'active' else 'Enable account' }}"{% if u.status == 'active' %} data-danger{% endif %} data-busy="Updating the account...">{{ csrf_input() }}
+              <input type="hidden" name="status" value="{{ 'disabled' if u.status == 'active' else 'active' }}">
+              <button class="btn small {{ 'danger' if u.status == 'active' }}" type="submit">{{ 'Disable account' if u.status == 'active' else 'Enable account' }}</button></form>
+            {% if u.locked or u.failed_logins %}<form method="post" action="{{ url_for('admin.user_unlock', user_id=u.id) }}" data-busy="Unlocking...">{{ csrf_input() }}<button class="btn small" type="submit">Unlock account</button></form>{% endif %}
+            {% if u.sessions %}<form method="post" action="{{ url_for('admin.user_sessions', user_id=u.id) }}" data-busy="Ending sessions...">{{ csrf_input() }}<button class="btn small" type="submit">Sign out everywhere</button></form>{% endif %}
+            <form method="post" action="{{ url_for('admin.user_role', user_id=u.id) }}" data-confirm-title="Make {{ u.username }} {{ 'a regular user' if u.role == 'admin' else 'an administrator' }}?" data-confirm="{{ 'They will lose access to this admin area.' if u.role == 'admin' else 'They will be able to manage accounts and read the activity log (but still not anyone\'s files).' }}" data-confirm-ok="Change role" data-busy="Updating the role...">{{ csrf_input() }}
+              <input type="hidden" name="role" value="{{ 'user' if u.role == 'admin' else 'admin' }}">
+              <button class="btn small" type="submit">Make {{ 'regular user' if u.role == 'admin' else 'administrator' }}</button></form>
+          </div>
+          <p class="muted small fp">Key fingerprint: <span class="code">{{ u.fingerprint }}</span></p>
+        {% else %}<span class="muted small">This is you</span>{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

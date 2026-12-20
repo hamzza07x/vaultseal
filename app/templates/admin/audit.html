@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% from "_macros.html" import icon %}
+{% block title %}Activity log{% endblock %}
+{% block content %}
+{{ nav('audit') }}
+<header class="page-head">
+  <div><h1>Activity log</h1><p class="muted">A permanent record of security-relevant events. Passwords, keys and file contents are never written to it.</p></div>
+  <form class="inline" method="post" action="{{ url_for('admin.audit_verify') }}" data-busy="Checking every log entry..." data-busy-sub="Recomputing the chain that links the entries together.">{{ csrf_input() }}<button class="btn primary" type="submit">{{ icon('shield-ok') }}Verify chain integrity</button></form>
+</header>
+{% if verify %}
+<section class="callout {{ 'ok' if verify.ok else 'bad' }}" role="status">{{ icon('shield-ok' if verify.ok else 'shield-alert') }}<div>
+  <strong>{{ 'Chain intact.' if verify.ok else 'TAMPERING DETECTED.' }}</strong>
+  <p>{{ verify.entries }} entries checked, newest is #{{ verify.head_seq }}; {{ verify.anchor }}.{% if verify.ok %} Nobody has edited, removed or inserted an entry.{% endif %}</p>
+  {% for p in verify.problems %}<p class="code">{{ p }}</p>{% endfor %}</div></section>
+{% endif %}
+
+<details class="panel fold"{% if f.event or f.actor or f.outcome or f.doc %} open{% endif %}>
+  <summary>{{ icon('search') }}<span><strong>Filter the log</strong><small>By event, person, result or file id</small></span></summary>
+  <div class="fold-body">
+    <form method="get" class="row-fields">
+      <div class="field"><label for="f-event">Event</label><select id="f-event" name="event"><option value="">Any</option>{% for e in events %}<option value="{{ e }}" {{ 'selected' if f.event == e }}>{{ e|event_label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-actor">User</label><input id="f-actor" name="actor" value="{{ f.actor }}" autocapitalize="none"></div>
+      <div class="field"><label for="f-outcome">Result</label><select id="f-outcome" name="outcome"><option value="">Any</option>{% for o in ['SUCCESS', 'FAILURE', 'DENIED', 'INFO'] %}<option value="{{ o }}" {{ 'selected' if f.outcome == o }}>{{ o|capitalize }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-doc">File id</label><input id="f-doc" name="doc" value="{{ f.doc }}" autocapitalize="none" spellcheck="false"></div>
+      <button class="btn" type="submit">Apply filter</button>
+    </form>
+  </div>
+</details>
+
+<section class="panel">
+  <div class="table-wrap"><table class="rtable">
+    <thead><tr><th class="num">#</th><th>When</th><th>What happened</th><th>Result</th><th>User</th><th>Target</th><th>File</th><th>Address</th><th>Details</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr><td data-label="#" class="num">{{ r.seq }}</td><td data-label="When" title="{{ r.ts_ms|ms }} UTC">{{ (r.ts_ms / 1000)|ago }}</td>
+        <td data-label="What happened"><span class="dot {{ r.event|event_tone }}" aria-hidden="true"></span><strong>{{ r.event|event_label }}</strong><br><span class="code small">{{ r.event }}</span></td>
+        <td data-label="Result"><span class="badge {{ 'ok' if r.outcome == 'SUCCESS' else ('bad' if r.outcome in ('DENIED', 'FAILURE') else 'info') }}">{{ r.outcome|capitalize }}</span></td>
+        <td data-label="User">{{ r.actor_name or '-' }}</td><td data-label="Target">{{ r.target or '' }}</td><td data-label="File" class="code">{{ (r.doc_id or '')[:12] }}</td><td data-label="Address">{{ r.ip or '-' }}</td><td data-label="Details" class="code small">{{ r.details if r.details != '{}' else '' }}</td></tr>
+    {% else %}<tr><td colspan="9" class="empty">No entries match.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="row">
+    {% if page > 0 %}<a class="btn small" href="{{ url_for('admin.audit_view', event=f.event, actor=f.actor, outcome=f.outcome, doc=f.doc, page=page - 1) }}">{{ icon('arrow-right', 'flip') }}Newer</a>{% endif %}
+    {% if more %}<a class="btn small" href="{{ url_for('admin.audit_view', event=f.event, actor=f.actor, outcome=f.outcome, doc=f.doc, page=page + 1) }}">Older{{ icon('arrow-right') }}</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

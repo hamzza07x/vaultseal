@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, role_badge, password_field %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<section class="panel profile">
+  {{ avatar(me.username, 'lg') }}
+  <div><h1>{{ me.username }}</h1><p class="muted">{{ role_badge(me.role) }} &middot; signed in on {{ sessions|length }} device{{ '' if sessions|length == 1 else 's' }}</p></div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-head"><h2>{{ icon('key') }}Change password</h2></div>
+    <p class="muted">Your files stay as they are: only the lock on your personal keys changes. Other devices are signed out.</p>
+    <form method="post" action="{{ url_for('auth.change_password') }}" class="stack" data-busy="Changing your password..." data-busy-sub="Re-protecting your keys with the new password.">
+      {{ csrf_input() }}
+      {{ password_field('current_password', 'Current password', 'current-password') }}
+      {{ password_field('new_password', 'New password', 'new-password', hint='At least 12 characters.', meter=True, minlength=12) }}
+      {{ password_field('new_password2', 'Repeat new password', 'new-password', minlength=12, match='new_password') }}
+      <button class="btn primary" type="submit">Change password</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>{{ icon('shield-ok') }}Your security fingerprint</h2></div>
+    <p class="muted">A short code that identifies your encryption keys. If you want to be sure someone is really who they claim, compare fingerprints over a phone call. You can ignore it day to day.</p>
+    <code class="code fingerprint">{{ fingerprint }}</code>
+    <p class="muted small">Key generation {{ me.key_id }}. You will be signed out after {{ idle_minutes }} minutes without activity.</p>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>{{ icon('laptop') }}Where you are signed in</h2>
+    <form class="inline" method="post" action="{{ url_for('auth.revoke_other_sessions') }}" data-busy="Signing out other devices...">{{ csrf_input() }}<button class="btn small" type="submit">Sign out everywhere else</button></form></div>
+  <ul class="sessions">
+    {% for s in sessions %}
+    <li>{{ icon('laptop') }}<div><strong>{% if s.current %}This device{% else %}Another device{% endif %}</strong>
+      <span class="muted small">Started {{ s.created_at|ago }} &middot; last active {{ s.last_seen|ago }} &middot; address {{ s.ip or 'unknown' }}</span></div>
+      {% if s.current %}<span class="badge ok">Now</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<details class="panel fold danger">
+  <summary>{{ icon('alert') }}<span><strong>Emergency: replace my encryption keys</strong><small>Only if you think your account or device was compromised</small></span></summary>
+  <div class="fold-body stack">
+    <p class="muted">This creates brand-new encryption and signing keys, re-locks every file you own with new keys, and gives you a new recovery key. Your other devices are signed out. It can take a little while if you have many files.</p>
+    <form method="post" action="{{ url_for('auth.rotate_keys') }}" class="stack" data-confirm-title="Replace all of your keys?" data-confirm="Your files will be re-locked with new keys and you will get a new recovery key. Make sure you can save it." data-confirm-ok="Replace keys" data-danger data-busy="Creating new keys and re-locking your files..." data-busy-sub="Please keep this page open.">
+      {{ csrf_input() }}
+      {{ password_field('password', 'Confirm with your password', 'current-password') }}
+      <button class="btn danger" type="submit">Replace my keys</button>
+    </form>
+  </div>
+</details>
+{% endblock %}

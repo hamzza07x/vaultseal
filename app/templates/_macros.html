@@ -1,0 +1,37 @@
+{% macro icon(name, cls='') -%}
+<svg class="icon{% if cls %} {{ cls }}{% endif %}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro nav_link(href, icon_name, label, active) -%}
+<a href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ icon(icon_name) }}<span>{{ label }}</span></a>
+{%- endmacro %}
+
+{% macro role_badge(role) -%}
+<span class="badge {{ {'owner': 'ok', 'editor': 'violet', 'viewer': 'info', 'admin': 'violet', 'user': 'info'}.get(role, '') }}">{{ role|capitalize }}</span>
+{%- endmacro %}
+
+{% macro avatar(name, size='') -%}
+<span class="avatar hue-{{ name|hue }}{% if size %} {{ size }}{% endif %}" aria-hidden="true">{{ name[:1]|upper }}</span>
+{%- endmacro %}
+
+{% macro file_icon(kind, size='') -%}
+<span class="file-icon k-{{ kind or 'file' }}{% if size %} {{ size }}{% endif %}" aria-hidden="true">{{ icon({'pdf': 'file', 'doc': 'text', 'sheet': 'sheet', 'slides': 'slides', 'image': 'image', 'text': 'text', 'zip': 'zip'}.get(kind, 'file')) }}</span>
+{%- endmacro %}
+
+{% macro callout(kind, icon_name, title) -%}
+<section class="callout {{ kind }}"{% if kind == 'bad' %} role="alert"{% endif %}>{{ icon(icon_name) }}<div><strong>{{ title }}</strong>{{ caller() }}</div></section>
+{%- endmacro %}
+
+{% macro password_field(name, label, autocomplete, hint='', meter=False, minlength=0, fid='', match='') -%}
+{% set field_id = fid or name %}
+<div class="field">
+  <label for="{{ field_id }}">{{ label }}</label>
+  <div class="input-group">
+    <input id="{{ field_id }}" type="password" name="{{ name }}" autocomplete="{{ autocomplete }}" required{% if minlength %} minlength="{{ minlength }}"{% endif %}{% if meter %} data-meter="meter-{{ field_id }}"{% endif %}{% if match %} data-match="{{ match }}" data-match-note="match-{{ field_id }}"{% endif %}>
+    <button class="icon-btn" type="button" data-toggle-password="{{ field_id }}" aria-label="Show password" title="Show password">{{ icon('eye') }}</button>
+  </div>
+  {% if hint %}<p class="hint">{{ hint }}</p>{% endif %}
+  {% if meter %}<div class="meter" id="meter-{{ field_id }}" aria-live="polite"><span class="meter-bar"><span></span></span><span class="meter-text"></span></div>{% endif %}
+  {% if match %}<p class="hint match-note" id="match-{{ field_id }}" aria-live="polite"></p>{% endif %}
+</div>
+{%- endmacro %}

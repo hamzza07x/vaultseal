@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, password_field %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="auth">
+  <section class="auth-intro">
+    <h1>Create your account in under a minute.</h1>
+    <p class="lead">Here is what will happen, so nothing comes as a surprise:</p>
+    <ol class="steps">
+      <li><span class="n">1</span><div><strong>Pick a username and a strong password</strong><p>Your password never leaves your hands: it unlocks the keys that protect your files.</p></div></li>
+      <li><span class="n">2</span><div><strong>You receive a recovery key</strong><p>It is shown once. It is the only way back in if you forget your password, so save it.</p></div></li>
+      <li><span class="n">3</span><div><strong>Upload your first file</strong><p>It is locked automatically. Share it with others whenever you want.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="panel auth-card">
+    <h2>Create account</h2>
+    {% if error %}<p class="flash error" role="alert">{{ icon('alert') }}<span>{{ error }}</span></p>{% endif %}
+    <form method="post" class="stack" data-busy="Creating your account..." data-busy-sub="We are generating your personal encryption keys. This takes a few seconds.">
+      {{ csrf_input() }}
+      <div class="field"><label for="username">Username</label>
+        <input id="username" name="username" value="{{ username }}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
+        <p class="hint">3 to 32 characters: letters, numbers, dot, dash or underscore. Others use it to share files with you.</p></div>
+      {{ password_field('password', 'Password', 'new-password', hint='At least 12 characters. A few random words work better than clever symbols.', meter=True, minlength=12) }}
+      {{ password_field('password2', 'Repeat password', 'new-password', minlength=12, match='password') }}
+      <button class="btn primary block" type="submit">Create my account</button>
+    </form>
+    <p class="muted small">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+  </section>
+</div>
+{% endblock %}

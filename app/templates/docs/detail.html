@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, file_icon, role_badge, avatar, callout %}
+{% block title %}{{ d.title }}{% endblock %}
+{% block content %}
+{% set labels = {'never': 'No time limit', '1': '1 hour', '24': '1 day', '168': '1 week', '720': '30 days'} %}
+{% set can_edit = d.role in ('owner', 'editor') %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="{{ url_for('docs.index') }}">{{ icon('arrow-right', 'flip') }}All files</a></nav>
+
+<section class="panel file-head">
+  <div class="fh-main">
+    {{ file_icon(d.kind, 'lg') }}
+    <div class="fh-text">
+      <h1>{{ d.title }}</h1>
+      <p class="muted">{% if d.role == 'owner' %}You own this file{% else %}Shared with you by {{ d.owner }}{% endif %} &middot; version {{ d.version }} &middot; updated {{ d.updated_at|ago }}</p>
+      <p class="badges">{{ role_badge(d.role) }}{% if d.expires_at %}<span class="badge warn">{{ icon('clock') }}Your access {{ d.expires_at|ends_in }}</span>{% endif %}</p>
+    </div>
+  </div>
+  <div class="fh-actions">
+    {% if d.verified %}<a class="btn primary" href="{{ url_for('docs.download', doc_id=d.id) }}" data-download>{{ icon('download') }}Download</a>
+    {% else %}<span class="btn" aria-disabled="true">{{ icon('shield-alert') }}Download blocked</span>{% endif %}
+  </div>
+</section>
+
+{% if d.rekeyed_now %}{% call callout('info', 'refresh', 'Re-locked with a new key') %}<p>Someone's time-limited access ended, so this file was just locked again with a fresh key.</p>{% endcall %}{% endif %}
+{% if d.verified %}
+  {% call callout('ok', 'shield-ok', 'Safe and unchanged') %}<p>We just re-checked this file. It is exactly what {{ d.signer }} saved as version {{ d.version }}, and nobody has altered it since.</p>{% endcall %}
+{% else %}
+  {% call callout('bad', 'shield-alert', 'Warning: this file failed its safety check') %}
+    <p>It was changed or damaged outside the app, so downloading is blocked to protect you. Do not trust any copy of it. Tell the owner and an administrator: the event has already been recorded.</p>
+    <p class="small muted">Technical reason: <code>{{ d.problem }}</code></p>
+  {% endcall %}
+{% endif %}
+
+{% if d.role == 'owner' %}
+<section class="panel" id="share">
+  <div class="panel-head"><h2>{{ icon('user-plus') }}Share this file</h2></div>
+  <p class="muted">People you add open the file with their own password. You can remove them at any time.</p>
+  <h3>People with access</h3>
+  <ul class="people">
+    {% for g in d.grants %}
+    <li>
+      {{ avatar(g.username) }}
+      <div class="person"><strong>{{ g.username }}{% if g.user_id == me.id %} <span class="muted">(you)</span>{% endif %}</strong>
+        <span class="muted small">{{ {'owner': 'Full control', 'editor': 'Can open, download and upload new versions', 'viewer': 'Can open and download'}.get(g.role, '') }}{% if g.role != 'owner' %} &middot; {{ g.expires_at|ends_in }}{% endif %}</span></div>
+      {{ role_badge(g.role) }}
+      {% if g.role != 'owner' %}
+      <form class="inline" method="post" action="{{ url_for('docs.revoke', doc_id=d.id, user_id=g.user_id) }}"
+            data-confirm-title="Remove access for {{ g.username }}?" data-confirm="{{ g.username }} will no longer be able to open this file, and the file will be locked again with a brand-new key. Copies they already downloaded cannot be taken back."
+            data-confirm-ok="Remove access" data-danger data-busy="Removing access and re-locking the file..." data-busy-sub="The file is being encrypted again with a new key.">
+        {{ csrf_input() }}<button class="btn danger small" type="submit">{{ icon('x') }}Remove</button></form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+
+  <h3>Add someone</h3>
+  <form method="post" action="{{ url_for('docs.share', doc_id=d.id) }}" class="stack" data-busy="Granting access...">
+    {{ csrf_input() }}
+    <div class="field"><label for="share-user">Their username</label>
+      <input id="share-user" name="username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="for example: bob">
+      <p class="hint">Ask them which username they signed up with. They need an account first. Sharing again with the same person updates their role or time limit.</p></div>
+    <fieldset class="choice-group"><legend>What can they do?</legend>
+      <label class="choice"><input type="radio" name="role" value="viewer" checked><span><strong>Viewer</strong><small>Can open and download this file</small></span></label>
+      <label class="choice"><input type="radio" name="role" value="editor"><span><strong>Editor</strong><small>Can also upload new versions</small></span></label>
+    </fieldset>
+    <fieldset class="choice-group chips"><legend>For how long?</legend>
+      {% for c in expiry_choices %}<label class="chip"><input type="radio" name="expires" value="{{ c }}"{% if c == 'never' %} checked{% endif %}><span>{{ labels[c] }}</span></label>{% endfor %}
+    </fieldset>
+    <button class="btn primary" type="submit">{{ icon('user-plus') }}Give access</button>
+  </form>
+</section>
+{% endif %}
+
+{% if can_edit %}
+<details class="panel fold" id="new-version">
+  <summary>{{ icon('refresh') }}<span><strong>Upload a new version</strong><small>Replace the contents. Everyone with access sees the new version.</small></span></summary>
+  <div class="fold-body">
+    <form method="post" action="{{ url_for('docs.update', doc_id=d.id) }}" enctype="multipart/form-data" class="stack" data-busy="Saving the new version..." data-busy-sub="Encrypting it and adding your signature.">
+      {{ csrf_input() }}
+      <label class="dropzone" data-dropzone>
+        <input class="visually-hidden" type="file" name="file" required accept="{{ accept }}" data-max-bytes="{{ max_bytes }}" data-hash-target="client_sha256" data-hash-label="hash-note">
+        <span class="dz-idle">{{ icon('upload', 'big') }}<strong>Drag the new file here</strong><span class="muted">or tap to choose one (up to {{ max_mb }} MB)</span></span>
+        <span class="dz-chosen" hidden>{{ icon('file', 'big') }}<strong class="dz-name"></strong><span class="dz-size muted"></span><span class="dz-change">Choose a different file</span></span>
+      </label>
+      <p class="inline-error" role="alert" data-dz-error hidden></p>
+      <input type="hidden" name="client_sha256" id="client_sha256" value="">
+      <p class="hint hash-note" id="hash-note" hidden></p>
+      <button class="btn primary" type="submit">{{ icon('lock') }}Save as version {{ d.version + 1 }}</button>
+    </form>
+  </div>
+</details>
+
+<details class="panel fold" id="rename">
+  <summary>{{ icon('edit') }}<span><strong>Rename</strong><small>Change the name shown in your lists</small></span></summary>
+  <div class="fold-body">
+    <form method="post" action="{{ url_for('docs.rename', doc_id=d.id) }}" class="row-fields" data-busy="Saving the new name...">
+      {{ csrf_input() }}
+      <div class="field grow"><label for="new-title">New name</label><input id="new-title" name="title" value="{{ d.title }}" maxlength="120" required></div>
+      <button class="btn" type="submit">Save name</button>
+    </form>
+  </div>
+</details>
+{% endif %}
+
+{% if d.role == 'owner' %}
+<details class="panel fold" id="activity">
+  <summary>{{ icon('activity') }}<span><strong>Recent activity</strong><small>Who opened, changed or tried to reach this file</small></span></summary>
+  <div class="fold-body">
+    <ul class="timeline">
+      {% for e in d.activity %}
+      <li><span class="dot {{ e.event|event_tone }}" aria-hidden="true"></span>
+        <div><strong>{{ e.event|event_label }}</strong>{% if e.target %} <span class="muted">({{ e.target }})</span>{% endif %}
+          <span class="muted small">{{ e.actor_name or 'unknown' }} &middot; {{ (e.ts_ms / 1000)|ago }}</span></div></li>
+      {% else %}<li class="empty">Nothing yet.</li>{% endfor %}
+    </ul>
+  </div>
+</details>
+{% endif %}
+
+<details class="panel fold tech">
+  <summary>{{ icon('info') }}<span><strong>Technical details</strong><small>Fingerprints, signature and key information</small></span></summary>
+  <div class="fold-body"><dl class="kv">
+    <dt>File name</dt><dd>{{ d.filename or '-' }}</dd>
+    <dt>Size</dt><dd>{{ d.size|size }} <span class="muted small">(stored as {{ d.size_ct|size }} of encrypted data)</span></dd>
+    <dt>Signed by</dt><dd>{% if d.signer %}{{ d.signer }} <span class="code">key {{ d.signer_key_id }}: {{ d.signer_fp }}</span>{% else %}-{% endif %}</dd>
+    <dt>Content fingerprint (SHA-256)</dt><dd class="code">{{ d.sha256 or '-' }}</dd>
+    <dt>Key generation</dt><dd>{{ d.key_epoch }} <span class="muted small">(goes up every time this file's key is replaced)</span></dd>
+    <dt>Created</dt><dd>{{ d.created_at|ts }}</dd>
+  </dl>
+  <p class="muted small">Every time you open this page the app re-verifies the storage hash and its keyed MAC, the encryption tag, the content hash and the author's digital signature.</p></div>
+</details>
+
+{% if d.role == 'owner' %}
+<details class="panel fold danger" id="delete">
+  <summary>{{ icon('trash') }}<span><strong>Delete this file</strong><small>Removes it for everyone and destroys its encryption keys</small></span></summary>
+  <div class="fold-body stack">
+    <p class="muted">This cannot be undone. Even a backup copy of the encrypted file becomes unreadable, because the keys are destroyed.</p>
+    <form method="post" action="{{ url_for('docs.delete', doc_id=d.id) }}" data-confirm-title="Delete this file for everyone?" data-confirm="The file and its keys will be destroyed. Nobody, including you, will be able to open it again." data-confirm-ok="Delete forever" data-danger data-busy="Deleting the file and destroying its keys...">
+      {{ csrf_input() }}<button class="btn danger" type="submit">{{ icon('trash') }}Delete permanently</button></form>
+  </div>
+</details>
+{% endif %}
+{% endblock %}

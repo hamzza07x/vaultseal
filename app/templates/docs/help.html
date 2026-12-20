@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}How it works{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>How Secure DMS works</h1><p class="muted">A two-minute guide in plain language. No security background needed.</p></div>
+</header>
+
+<section class="panel">
+  <h2>What is it?</h2>
+  <p>A private place to keep important files and share them with specific people. Each file is <strong>locked (encrypted)</strong> the moment it reaches the server. A stolen hard drive, a copied database or a curious administrator sees only scrambled data.</p>
+</section>
+
+<section class="panel">
+  <h2>Quick start</h2>
+  <ol class="steps">
+    <li><span class="n">1</span><div><strong>Create an account and save your recovery key</strong><p>The recovery key is shown once. It is your emergency way back in if you forget your password.</p></div></li>
+    <li><span class="n">2</span><div><strong>Add a file</strong><p>Go to <em>Files</em>, drop a file into the box and press <em>Encrypt and save</em>.</p></div></li>
+    <li><span class="n">3</span><div><strong>Share it (optional)</strong><p>Open the file, find <em>Share this file</em>, type the other person's username, choose what they can do and for how long.</p></div></li>
+    <li><span class="n">4</span><div><strong>Check it is safe</strong><p>Every file page says <em>Safe and unchanged</em> after re-checking the file. If it ever says <em>Warning</em>, do not trust that file.</p></div></li>
+  </ol>
+</section>
+
+<section class="panel">
+  <h2>What happens to my file?</h2>
+  <ol class="flow">
+    <li>{{ icon('upload') }}<strong>You upload</strong><span>Your browser first calculates a short fingerprint of the file so the server can confirm it received exactly that file.</span></li>
+    <li>{{ icon('lock') }}<strong>The server locks it</strong><span>It makes a brand-new random key for this one file and encrypts the file with it. Nothing readable is ever written to disk.</span></li>
+    <li>{{ icon('key') }}<strong>The key is locked to you</strong><span>That file key is itself locked with your personal key, which only your password can open. Nobody keeps a master key.</span></li>
+    <li>{{ icon('shield-ok') }}<strong>It is signed</strong><span>Your digital signature is attached, so any later change by anyone else is detected.</span></li>
+  </ol>
+</section>
+
+<section class="panel">
+  <h2>Who can do what?</h2>
+  <div class="table-wrap"><table class="rtable">
+    <thead><tr><th>Role</th><th>Open and download</th><th>Upload new versions</th><th>Share, remove access, delete</th></tr></thead>
+    <tbody>
+      <tr><td data-label="Role"><strong>Owner</strong> (the person who added the file)</td><td data-label="Open and download">Yes</td><td data-label="Upload new versions">Yes</td><td data-label="Share, remove access, delete">Yes</td></tr>
+      <tr><td data-label="Role"><strong>Editor</strong></td><td data-label="Open and download">Yes</td><td data-label="Upload new versions">Yes</td><td data-label="Share, remove access, delete">No</td></tr>
+      <tr><td data-label="Role"><strong>Viewer</strong></td><td data-label="Open and download">Yes</td><td data-label="Upload new versions">No</td><td data-label="Share, remove access, delete">No</td></tr>
+      <tr><td data-label="Role"><strong>Administrator</strong></td><td data-label="Open and download">No, never</td><td data-label="Upload new versions">No</td><td data-label="Share, remove access, delete">Can manage accounts and see the activity log, but cannot open anyone's files</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="panel">
+  <h2>Words you will see</h2>
+  <dl class="glossary">
+    <dt>Recovery key</dt><dd>A one-time emergency key shown when you create your account. It lets you set a new password without losing your files. Keep it offline.</dd>
+    <dt>Safe and unchanged</dt><dd>The result of the automatic tamper check: the file is exactly what its author saved.</dd>
+    <dt>Remove access</dt><dd>Takes someone off a file. The file is also re-locked with a new key, so what they held no longer opens it.</dd>
+    <dt>Time limit</dt><dd>Access that switches itself off after an hour, a day, a week or 30 days.</dd>
+    <dt>Replace my keys</dt><dd>An emergency action on the Account page if you think your account was compromised.</dd>
+    <dt>Signed-in devices</dt><dd>Places where you are currently signed in. You can sign out of all the others from the Account page.</dd>
+  </dl>
+</section>
+
+<section class="panel">
+  <h2>Common questions</h2>
+  <details class="faq"><summary>I forgot my password.</summary><p>Use <em>Forgot your password?</em> on the sign-in page and enter your recovery key. If you lost both, your files cannot be recovered by anyone. That is the price of real privacy.</p></details>
+  <details class="faq"><summary>Can the administrator read my files?</summary><p>No. Administrators manage accounts and watch the activity log, but they hold no key to your files.</p></details>
+  <details class="faq"><summary>What if someone edits a stored file behind the app's back?</summary><p>The check fails, the file shows a red warning, downloading is blocked and the event is recorded for the administrators.</p></details>
+  <details class="faq"><summary>I removed someone's access. Can they still have the file?</summary><p>If they downloaded it earlier, they still have that copy. Nothing can take back bytes already on someone's device. Use short time limits for very sensitive files.</p></details>
+  <details class="faq"><summary>When am I signed out?</summary><p>After {{ idle_minutes }} minutes without activity, after 8 hours in total, or when you sign out.</p></details>
+</section>
+
+<section class="callout warn">{{ icon('alert') }}<div><strong>Honest limits</strong>
+  <p>Encryption happens on the server, so a server taken over while you are using it could see your password and files in memory. There is no second sign-in factor yet, so choose a long, unique password.</p></div></section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% from "_macros.html" import icon %}
+{% block title %}Security alerts{% endblock %}
+{% block content %}
+{{ nav('security') }}
+<header class="page-head"><div><h1>Security alerts</h1><p class="muted">Automatic checks over the last 24 hours. Each alert explains why it matters and what harmless explanation might exist, so you can tell noise from a real problem.</p></div></header>
+<section class="panel">
+  <h2>Suspicious activity</h2>
+  {% for a in alerts %}
+  <article class="alert-card {{ a.severity }}">
+    <div class="alert-head"><span class="badge {{ 'bad' if a.severity == 'high' else ('warn' if a.severity == 'medium' else 'info') }}">{{ a.severity|capitalize }}</span><strong>{{ a.rule }}</strong><span class="muted">{{ a.subject }} &middot; {{ a.count }} time{{ '' if a.count == 1 else 's' }}</span></div>
+    <p>{{ a.why }}</p><p class="muted small">Possibly harmless if: {{ a.benign }}</p>
+  </article>
+  {% else %}<p class="empty">{{ icon('shield-ok') }} Nothing suspicious in the last 24 hours.</p>{% endfor %}
+</section>
+<section class="panel">
+  <div class="panel-head"><h2>{{ icon('database') }}Stored file check</h2>
+    <form class="inline" method="post" action="{{ url_for('admin.scan') }}" data-busy="Scanning every stored file..." data-busy-sub="Checking each encrypted file against its fingerprint. No file is opened.">{{ csrf_input() }}<button class="btn primary small" type="submit">Scan all files</button></form></div>
+  <p class="muted">Compares every encrypted file with the fingerprint recorded when it was saved. It needs no keys, so it can never read your files.</p>
+  {% if scan %}
+  <p class="flash {{ 'ok' if scan.failed == 0 else 'error' }}">{{ icon('check' if scan.failed == 0 else 'alert') }}<span>{{ scan.findings|length }} documents scanned, {{ scan.failed }} failed, {{ scan.orphans|length }} orphan file(s).</span></p>
+  <div class="table-wrap"><table class="rtable">
+    <thead><tr><th>File</th><th>Owner</th><th>Result</th></tr></thead>
+    <tbody>{% for f in scan.findings %}<tr><td data-label="File" class="code">{{ f.doc_id[:12] }}...</td><td data-label="Owner">{{ f.owner }}</td>
+      <td data-label="Result"><span class="badge {{ 'ok' if f.status == 'ok' else 'bad' }}">{{ f.status }}</span> <span class="muted">{{ f.reason }}</span></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% for o in scan.orphans %}<p class="code">orphan: {{ o }}</p>{% endfor %}
+  {% endif %}
+</section>
+{% endblock %}

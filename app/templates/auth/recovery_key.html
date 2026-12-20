@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="panel narrow-lg stack recovery-page">
+  <div class="success-head">{{ icon('shield-ok', 'big') }}<h1>{{ heading }}</h1><p class="lead">{{ lead }}</p></div>
+  <h2>Save your recovery key now</h2>
+  <p class="muted">Copy it into a password manager, download it, or print it. Keep it somewhere only you can reach.</p>
+  <code class="recovery" id="recovery-key">{{ recovery_key }}</code>
+  <div class="row">
+    <button class="btn" type="button" data-copy-target="recovery-key">{{ icon('copy') }}Copy</button>
+    <button class="btn" type="button" data-download-text="recovery-key" data-download-name="recovery-key.txt" data-download-user="{{ username or '' }}">{{ icon('download') }}Download</button>
+    <button class="btn" type="button" data-print>{{ icon('printer') }}Print</button>
+  </div>
+  <section class="callout warn">{{ icon('key') }}<div><strong>Why this matters</strong>
+    <p>Your files are locked with keys that only your password can open. If you forget it, this recovery key is the <em>only</em> way back in. We cannot reset it for you, because we never hold your keys. Nobody can, including administrators.</p>
+    <p>Anyone who has this key can reset your password, so do not share it or store it in an email.</p></div></section>
+  <label class="check"><input type="checkbox" id="ack"><span>I have saved my recovery key somewhere safe.</span></label>
+  <a class="btn primary block" href="{{ url_for('auth.login') }}" data-requires-ack="ack">Continue to sign in</a>
+</section>
+{% endblock %}

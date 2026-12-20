@@ -1,0 +1,83 @@
+{% from "_macros.html" import icon, nav_link, avatar %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b18">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block title %}My files{% endblock %} - Secure DMS</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include "_icons.html" %}
+  <a class="skip" href="#main">Skip to main content</a>
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="progress" id="progress" aria-hidden="true"><span></span></div>
+
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('docs.home') }}"><span class="brand-mark">{{ icon('lock') }}</span><span class="brand-name">Secure DMS</span></a>
+    {% if me %}
+    <nav class="nav" aria-label="Main">
+      {{ nav_link(url_for('docs.index'), 'folder', 'Files', request.endpoint in ('docs.index', 'docs.detail')) }}
+      {{ nav_link(url_for('docs.help_page'), 'help', 'Help', request.endpoint == 'docs.help_page') }}
+      {{ nav_link(url_for('auth.account'), 'user', 'Account', request.endpoint == 'auth.account') }}
+      {% if me.role == 'admin' %}{{ nav_link(url_for('admin.home'), 'database', 'Admin', request.blueprint == 'admin') }}{% endif %}
+    </nav>
+    <div class="who"><span class="who-chip">{{ avatar(me.username) }}<span class="who-name">{{ me.username }}</span></span>
+      <form class="inline" method="post" action="{{ url_for('auth.logout') }}" data-busy="Signing you out...">
+        {{ csrf_input() }}
+        <button class="btn ghost small" type="submit" aria-label="Sign out {{ me.username }}">{{ icon('logout') }}<span class="btn-label">Sign out</span></button>
+      </form></div>
+    {% else %}
+    <nav class="nav public" aria-label="Main">
+      <a href="{{ url_for('docs.help_page') }}" aria-label="How it works" title="How it works">{{ icon('help') }}<span>How it works</span></a>
+      <a href="{{ url_for('auth.login') }}">{{ icon('user') }}<span>Sign in</span></a>
+    </nav>
+    {% endif %}
+  </header>
+
+  <main id="main" class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flashes">
+      {% for category, message in messages %}
+      <p class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}" data-flash>{{ icon({'ok': 'check', 'error': 'alert', 'info': 'info'}.get(category, 'info')) }}<span>{{ message }}</span></p>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="foot">
+    <p>Files are locked with encryption before they are saved. <a href="{{ url_for('docs.help_page') }}">How does it work?</a></p>
+  </footer>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <dialog id="confirm" class="dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog" class="dialog-body">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-text" class="muted"></p>
+      <div class="dialog-actions">
+        <button class="btn" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn primary" value="ok" id="confirm-ok">Continue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="busy" id="busy" hidden>
+    <div class="busy-card" role="alert" aria-live="assertive">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="busy-title" id="busy-text">Working...</p>
+      <p class="muted small" id="busy-sub"></p>
+      <div class="bar" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

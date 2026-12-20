@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "admin/_nav.html" import nav %}
+{% from "_macros.html" import icon %}
+{% block title %}Stored files{% endblock %}
+{% block content %}
+{{ nav('docs') }}
+<header class="page-head"><div><h1>Stored files</h1><p class="muted">Storage-level facts only. File names, titles, contents and keys are encrypted and invisible to administrators.</p></div></header>
+<section class="panel">
+  <div class="table-wrap"><table class="rtable">
+    <thead><tr><th>File id</th><th>Owner</th><th class="num">Version</th><th class="num">Key gen.</th><th class="num">Encrypted size</th><th class="num">People</th><th>Added</th><th>State</th><th></th></tr></thead>
+    <tbody>{% for d in docs %}
+      <tr><td data-label="File id" class="code">{{ d.id[:12] }}...</td><td data-label="Owner">{{ d.owner }}</td><td data-label="Version" class="num">{{ d.version }}</td><td data-label="Key gen." class="num">{{ d.key_epoch }}</td>
+        <td data-label="Encrypted size" class="num">{{ d.size_ct|size }}</td><td data-label="People" class="num">{{ d.grants }}</td><td data-label="Added">{{ d.created_at|ago }}</td>
+        <td data-label="State">{% if d.deleted_at %}<span class="badge">Deleted</span>{% elif d.rekey_pending %}<span class="badge warn">Re-lock pending</span>{% else %}<span class="badge ok">Active</span>{% endif %}</td>
+        <td data-label="">{% if not d.deleted_at %}<form class="inline" method="post" action="{{ url_for('admin.purge', doc_id=d.id) }}" data-confirm-title="Destroy this file for everyone?" data-confirm="Its keys and encrypted data are destroyed. This cannot be undone." data-confirm-ok="Destroy file" data-danger data-busy="Destroying the file...">{{ csrf_input() }}<button class="btn danger small" type="submit">{{ icon('trash') }}Purge</button></form>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="9" class="empty">No files are stored yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

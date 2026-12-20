@@ -1,0 +1,10 @@
+{% from "_macros.html" import icon %}
+{% macro nav(active) %}
+<nav class="subnav" aria-label="Administration">
+  <a href="{{ url_for('admin.home') }}"{% if active == 'overview' %} aria-current="page"{% endif %}>{{ icon('grid') }}Overview</a>
+  <a href="{{ url_for('admin.users') }}"{% if active == 'users' %} aria-current="page"{% endif %}>{{ icon('users') }}Users</a>
+  <a href="{{ url_for('admin.documents_meta') }}"{% if active == 'docs' %} aria-current="page"{% endif %}>{{ icon('database') }}Stored files</a>
+  <a href="{{ url_for('admin.audit_view') }}"{% if active == 'audit' %} aria-current="page"{% endif %}>{{ icon('activity') }}Activity log</a>
+  <a href="{{ url_for('admin.security') }}"{% if active == 'security' %} aria-current="page"{% endif %}>{{ icon('shield-alert') }}Security alerts</a>
+</nav>
+{% endmacro %}
